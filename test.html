@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Roulette Test Client</title>
+</head>
+<body>
+  <h1>Roulette WebSocket Test</h1>
+
+  <button onclick="sendGetState()">Get Game State</button>
+  <button onclick="sendRandomBet()">Place $50 Red Bet</button>
+
+  <pre id="log" style="background:#111; color:#0f0; padding: 15px; height:300px; overflow:auto;">
+  </pre>
+
+  <script>
+    const logEl = document.getElementById("log");
+
+    function log(msg) {
+      logEl.textContent += msg + "\n";
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    const ws = new WebSocket("ws://localhost:3000/ws");
+
+    ws.onopen = () => {
+      log("Connected to server");
+      console.log("WS open, readyState=", ws.readyState);
+    };
+
+    ws.onerror = (err) => {
+      log("WS ERROR: " + (err && err.message ? err.message : JSON.stringify(err)));
+      console.error("WebSocket error:", err);
+    };
+
+    ws.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+      log("RECEIVED: " + JSON.stringify(data, null, 2));
+    };
+
+    ws.onclose = () => log("Disconnected from server");
+
+    function sendGetState() {
+      console.log("About to send getGameState, readyState=", ws.readyState);
+      if (ws.readyState !== WebSocket.OPEN) {
+        log("Cannot send: socket not open (state=" + ws.readyState + ")");
+        return;
+      }
+
+      const payload = JSON.stringify({ event: "getGameState" });
+      ws.send(payload);
+      log("SENT getGameState");
+    }
+
+    function sendRandomBet() {
+      ws.send(JSON.stringify({
+        event: "placeBet",
+        data: { amount: 50, selection: "red" }
+      }));
+      log("SENT bet: red $50");
+    }
+
+    function sendGetStateBinary() {
+      if (ws.readyState !== WebSocket.OPEN) {
+        log("Cannot send binary: socket not open (state=" + ws.readyState + ")");
+        return;
+      }
+
+      const payload = JSON.stringify({ event: "getGameState" });
+      const encoded = new TextEncoder().encode(payload);
+      ws.send(encoded);
+      log("SENT (binary) getGameState");
+    }
+  </script>
+</body>
+</html>
